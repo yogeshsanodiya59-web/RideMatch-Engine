@@ -2,10 +2,17 @@ package com.rideshare.rideservice.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.awt.desktop.ScreenSleepEvent;
 
+
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class RideRequest {
 
     @NotBlank(message = "Rider Id is required")
