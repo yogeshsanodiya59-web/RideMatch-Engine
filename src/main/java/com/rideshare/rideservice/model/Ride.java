@@ -22,16 +22,16 @@ public class Ride {
     private String id;
 
     @Column(nullable = false)
-    private String riderid ;
+    private String riderId ;
 
     @Column(nullable = false)
-    private String driverid ;
+    private String driverId ;
 
     @Column(nullable = false)
-    private double pickupLatitute;
+    private double pickupLatitude;
 
     @Column(nullable = false)
-    private double pickupLongitute;
+    private double pickupLongitude;
 
     @Column(nullable = false)
     private String pickupAddress;
@@ -52,7 +52,7 @@ public class Ride {
 
 //    This are fare details
     private double estimatedFare;
-    private double actualFFare;
+    private double actualFare;
 
 //    Time stamps
     @CreationTimestamp

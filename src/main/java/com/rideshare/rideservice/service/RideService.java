@@ -6,16 +6,15 @@ import com.rideshare.rideservice.event.RideRequestedEvent;
 import com.rideshare.rideservice.model.Ride;
 import com.rideshare.rideservice.model.RideStatus;
 import com.rideshare.rideservice.repository.RideRepository;
-import jakarta.validation.Valid;
-import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 @RequiredArgsConstructor
 @NoArgsConstructor(force = true)
@@ -32,8 +31,8 @@ public class RideService {
 
     private static final String RIDE_REQUESTED_TOPIC ="ride.requested";
 
-    public RideResponse requestRide(RideRequest request){
-        log.info("New Rider req ffrom rideer {}" ,request.getRiderId());
+    public RideResponse requestRide(RideRequest request) {
+        log.info("New Rider req ffrom rideer {}", request.getRiderId());
 
         Ride ride = new Ride();
         ride.setRiderId(request.getRiderId());
@@ -49,6 +48,124 @@ public class RideService {
         Ride savedRide = rideRepository.save(ride);
 
 
+//    SETP - 2 --> Publishing the event to kafka
+//    Matching servie will consume this and find nearest driver
 
+        RideRequestedEvent event = new RideRequestedEvent(
+                savedRide.getId(),
+                savedRide.getRiderId(),
+                savedRide.getPickupLatitude(),
+                savedRide.getPickupLongitude(),
+                savedRide.getPickupAddress(),
+                savedRide.getDropLatitude(),
+                savedRide.getDropLongitude(),
+                savedRide.getDropAddress()
+
+
+        );
+
+        kafkaTemplate.send(RIDE_REQUESTED_TOPIC,savedRide.getId(),event);
+        log.info("RideRequestedEvent published to kafka for ride : {}",savedRide.getId());
+
+//       UPDATE startus to matchinhg
+        savedRide.setStatus(RideStatus.MATCHING);
+        rideRepository.save(savedRide);
+
+        return mapToResponse(savedRide);
+
+
+    }
+
+    public void updateRideWithDriver(String rideId , String driverId){
+//        purpose is to update the statusu of the ride
+//        From rirdwe status to assigning to assigned
+//        will bwe called by ,acthing serivece
+
+        Ride ride  = rideRepository.findById(rideId)
+                .orElseThrow(()-> new RuntimeException("Ride not found"));
+
+        ride.setDriverId(driverId);
+        ride.setStatus(RideStatus.ACCEPTED);
+        rideRepository.save(ride);
+    }
+
+    private RideResponse mapToResponse(Ride ride) {
+
+        RideResponse response = new RideResponse();
+        response.setId(ride.getId());
+        response.setRiderId(ride.getRiderId());
+        response.setDriverId(ride.getDriverId());
+        response.setPickupLatitude(ride.getPickupLatitude());
+        response.setPickupLongitude(ride.getPickupLongitude());
+        response.setPickupAddress(ride.getPickupAddress());
+        response.setDropLatitude(ride.getDropLatitude());
+        response.setDropLongitude(ride.getDropLongitude());
+        response.setDropAddress(ride.getDropAddress());
+        response.setStatus(ride.getStatus());
+        response.setEstimatedFare(ride.getEstimatedFare());
+        response.setActualFFare(ride.getActualFare());
+        response.setCreatedAt(ride.getCreatedAt());
+        response.setStartedAt(ride.getStartedAt());
+        response.setCompletedAt(ride.getCompletedAt());
+        return response;
+    }
+
+    public  RideResponse startRide(String riderId) {
+        Ride ride    = rideRepository.findById(riderId)
+                .orElseThrow(()-> new RuntimeException("Ride not found"));
+        if(ride.getStatus() != RideStatus.ACCEPTED){
+            throw new RuntimeException("Ride cannot be started .Current status " +ride.getStatus());
+        }
+
+        ride.setStatus(RideStatus.RIDE_STARTED);
+        ride.setStartedAt(LocalDateTime.now());
+        rideRepository.save(ride);
+
+        return mapToResponse(ride);
+
+    }
+
+    public @Nullable RideResponse completeRide(String rideId) {
+        Ride ride    = rideRepository.findById(rideId)
+                .orElseThrow(()-> new RuntimeException("Ride not found"));
+
+        if(ride.getStatus() != RideStatus.RIDE_STARTED){
+            throw new RuntimeException("Ride cannot be completed  Current status: " + ride.getStatus());
+
+        }
+        ride.setStatus(RideStatus.COMPLETED);
+        ride.setCompletedAt(LocalDateTime.now());
+        ride.setActualFare(ride.getEstimatedFare());
+        rideRepository.save(ride);
+
+        return mapToResponse(ride);
+    }
+
+    public  RideResponse cancelRide(String rideId) {
+
+        Ride ride    = rideRepository.findById(rideId)
+                .orElseThrow(()-> new RuntimeException("Ride not found"));
+
+
+
+        ride.setStatus(RideStatus.CANCELLED);
+//        ride.setStartedAt(LocalDateTime.now());
+        rideRepository.save(ride);
+
+        return mapToResponse(ride);
+
+
+    }
+
+
+    public RideResponse getRideById(String rideId){
+        Ride ride = rideRepository.findById(rideId)
+                .orElseThrow(()-> new RuntimeException("Ride not found "));
+        return mapToResponse(ride);
+    }
+
+
+    public  List<RideResponse> getRidesByRider(String riderId) {
+`
     }
 }

@@ -18,11 +18,10 @@ public class RideResponse {
 
 
     private String id;
-    private String riderid ;
-    private String driverid;
-    private double pickupLatitute;
-
-    private double pickupLongitute;
+    private String riderId ;
+    private String driverId;
+    private double pickupLatitude;
+    private double pickupLongitude;
     private String pickupAddress;
     private double dropLatitude;
     private double dropLongitude;
