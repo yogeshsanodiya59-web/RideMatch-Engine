@@ -9,12 +9,16 @@ import com.rideshare.rideservice.repository.RideRepository;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.engine.internal.ManagedTypeHelper;
 import org.jspecify.annotations.Nullable;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
+
+
 
 @RequiredArgsConstructor
 @NoArgsConstructor(force = true)
@@ -166,6 +170,32 @@ public class RideService {
 
 
     public  List<RideResponse> getRidesByRider(String riderId) {
-`
+        return rideRepository.findByRiderIdOrderByCreatedAtDesc(riderId)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    private double calculateEstimateFare(RideRequest request){
+        // Simply Harvesine distance calautlation
+        double lat1 = Math.toRadians(request.getPickupLatitude());
+        double lat2 = Math.toRadians(request.getDropLatitude());
+
+        double lon1 = Math.toRadians(request.getPickupLongitude());
+        double lon2 = Math.toRadians(request.getDropLongitude());
+
+        double dLat = lat2 - lat1;
+        double dLon = lon2 - lon1;
+
+        double a = Math.pow(Math.sin(dLat /2),2)
+                +Math.cos(lat1)*Math.cos(lat2)
+                *Math.pow(Math.sin(dLon/2),2);
+
+        double c = 2 * Math.asin(Math.sqrt(a));
+        double distanceKm = 6371*c;
+
+//        base fare = 50 rs + 12rs per km
+        double fare = 50 + (distanceKm*12);
+        return  Math.round(fare*100.0)/100.0;
     }
 }
