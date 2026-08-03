@@ -18,13 +18,13 @@ import java.time.LocalDateTime;
 public class Ride {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     @Column(nullable = false)
     private String riderId ;
 
-    @Column(nullable = false)
+
     private String driverId ;
 
     @Column(nullable = false)

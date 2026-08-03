@@ -59,7 +59,7 @@ public class RideController {
         return ResponseEntity.ok(rideService.completeRide(rideId));
     }
 
-    @PutMapping("/{rideId}/complete")
+    @PutMapping("/{rideId}/cancel")
     public ResponseEntity<RideResponse> cancelRide(
             @PathVariable String rideId){
         return ResponseEntity.ok(rideService.cancelRide(rideId));
